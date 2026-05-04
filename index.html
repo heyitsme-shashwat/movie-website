@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>CineVault — Movie Recommendations</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #080810;
+    --bg2: #0e0e1a;
+    --bg3: #13131f;
+    --purple: #7c3aed;
+    --purple2: #9f5cf7;
+    --purple3: #c084fc;
+    --purple4: #e9d5ff;
+    --accent: #f0abfc;
+    --gold: #fbbf24;
+    --text: #e2e8f0;
+    --muted: #6b7280;
+    --card: #111120;
+    --border: #1e1e3a;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* BACKGROUND MESH */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 80% 60% at 20% 10%, rgba(124,58,237,0.12) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 50% at 80% 80%, rgba(159,92,247,0.08) 0%, transparent 60%),
+      radial-gradient(ellipse 40% 40% at 50% 50%, rgba(192,132,252,0.04) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* HEADER */
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(8,8,16,0.85);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+  }
+  .header-inner {
+    max-width: 1400px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+    height: 68px;
+  }
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2rem;
+    letter-spacing: 3px;
+    background: linear-gradient(135deg, var(--purple2), var(--accent));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  /* SEARCH BAR */
+  .search-wrap {
+    flex: 1;
+    position: relative;
+    max-width: 520px;
+  }
+  .search-wrap input {
+    width: 100%;
+    padding: 0.65rem 1.2rem 0.65rem 3rem;
+    background: linear-gradient(135deg, rgba(124,58,237,0.25), rgba(159,92,247,0.15));
+    border: 1.5px solid rgba(124,58,237,0.5);
+    border-radius: 50px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem;
+    outline: none;
+    transition: all 0.3s;
+    box-shadow: 0 0 20px rgba(124,58,237,0.2), inset 0 1px 0 rgba(255,255,255,0.05);
+  }
+  .search-wrap input::placeholder { color: var(--purple3); opacity: 0.7; }
+  .search-wrap input:focus {
+    border-color: var(--purple2);
+    box-shadow: 0 0 30px rgba(124,58,237,0.4), 0 0 0 3px rgba(124,58,237,0.15);
+    background: linear-gradient(135deg, rgba(124,58,237,0.35), rgba(159,92,247,0.2));
+  }
+  .search-icon {
+    position: absolute;
+    left: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--purple3);
+    font-size: 1rem;
+    pointer-events: none;
+  }
+
+  /* NAV TABS */
+  .nav-tabs {
+    display: flex;
+    gap: 0.25rem;
+    margin-left: auto;
+    flex-shrink: 0;
+  }
+  .tab-btn {
+    padding: 0.45rem 1rem;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 500;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  .tab-btn:hover { color: var(--purple3); background: rgba(124,58,237,0.1); }
+  .tab-btn.active {
+    color: var(--purple4);
+    background: rgba(124,58,237,0.2);
+    border-color: rgba(124,58,237,0.4);
+  }
+  .fav-count {
+    background: var(--purple);
+    color: white;
+    border-radius: 50px;
+    padding: 0 6px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    min-width: 18px;
+    text-align: center;
+  }
+
+  /* MAIN LAYOUT */
+  main {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 2rem;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* GENRE FILTER */
+  .genre-bar {
+    display: flex;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+    margin-bottom: 2rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .genre-pill {
+    padding: 0.4rem 1.1rem;
+    border-radius: 50px;
+    border: 1px solid var(--border);
+    background: var(--bg3);
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 0.82rem;
+    font-weight: 500;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .genre-pill:hover {
+    border-color: var(--purple);
+    color: var(--purple3);
+    background: rgba(124,58,237,0.1);
+  }
+  .genre-pill.active {
+    background: linear-gradient(135deg, var(--purple), var(--purple2));
+    border-color: var(--purple2);
+    color: white;
+    box-shadow: 0 4px 15px rgba(124,58,237,0.4);
+  }
+
+  /* SECTION LABEL */
+  .section-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 3px;
+    color: var(--purple3);
+    text-transform: uppercase;
+    margin-bottom: 1.5rem;
+  }
+
+  /* GRID */
+  .movies-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 1.5rem;
+  }
+
+  /* MOVIE CARD */
+  .movie-card {
+    background: var(--card);
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+    cursor: pointer;
+    transition: transform 0.25s, box-shadow 0.25s, border-color 0.25s;
+    position: relative;
+    animation: fadeUp 0.4s ease both;
+  }
+  .movie-card:hover {
+    transform: translateY(-6px) scale(1.02);
+    box-shadow: 0 20px 50px rgba(124,58,237,0.3);
+    border-color: rgba(124,58,237,0.5);
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .card-poster {
+    width: 100%;
+    aspect-ratio: 2/3;
+    object-fit: cover;
+    display: block;
+    background: var(--bg3);
+  }
+  .card-poster-placeholder {
+    width: 100%;
+    aspect-ratio: 2/3;
+    background: linear-gradient(135deg, var(--bg2), var(--bg3));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 3rem;
+    color: var(--border);
+  }
+  .card-body {
+    padding: 0.75rem;
+  }
+  .card-title {
+    font-weight: 600;
+    font-size: 0.85rem;
+    line-height: 1.3;
+    margin-bottom: 0.4rem;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .card-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .card-rating {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--gold);
+  }
+  .card-year {
+    font-size: 0.75rem;
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+  }
+  .fav-btn {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(8,8,16,0.75);
+    backdrop-filter: blur(8px);
+    color: var(--muted);
+    font-size: 1rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .fav-btn:hover { background: rgba(124,58,237,0.4); color: var(--accent); }
+  .fav-btn.active { color: #f87171; background: rgba(248,113,113,0.2); }
+  .genre-tag {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    padding: 2px 8px;
+    background: rgba(124,58,237,0.7);
+    backdrop-filter: blur(8px);
+    border-radius: 20px;
+    font-size: 0.65rem;
+    font-weight: 600;
+    color: var(--purple4);
+    letter-spacing: 0.5px;
+  }
+
+  /* MODAL */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.8);
+    backdrop-filter: blur(10px);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal {
+    background: var(--bg2);
+    border: 1px solid rgba(124,58,237,0.3);
+    border-radius: 20px;
+    max-width: 700px;
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+    transform: scale(0.9);
+    transition: transform 0.3s;
+    position: relative;
+    box-shadow: 0 40px 80px rgba(0,0,0,0.6), 0 0 60px rgba(124,58,237,0.2);
+  }
+  .modal-overlay.open .modal { transform: scale(1); }
+  .modal-close {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.08);
+    border: none;
+    color: var(--text);
+    font-size: 1.2rem;
+    cursor: pointer;
+    transition: background 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+  }
+  .modal-close:hover { background: rgba(248,113,113,0.3); }
+  .modal-hero {
+    display: flex;
+    gap: 1.5rem;
+    padding: 1.5rem;
+  }
+  .modal-poster {
+    width: 160px;
+    flex-shrink: 0;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  .modal-poster img { width: 100%; display: block; }
+  .modal-poster-placeholder {
+    width: 160px;
+    aspect-ratio: 2/3;
+    background: var(--bg3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 3rem;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+  }
+  .modal-info { flex: 1; }
+  .modal-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2rem;
+    letter-spacing: 2px;
+    line-height: 1.1;
+    background: linear-gradient(135deg, #fff, var(--purple4));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 0.5rem;
+  }
+  .modal-tagline {
+    font-size: 0.85rem;
+    color: var(--purple3);
+    font-style: italic;
+    margin-bottom: 0.75rem;
+  }
+  .modal-badges {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+  }
+  .badge {
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+  .badge-genre { background: rgba(124,58,237,0.25); color: var(--purple3); border: 1px solid rgba(124,58,237,0.3); }
+  .badge-year { background: rgba(255,255,255,0.07); color: var(--muted); border: 1px solid var(--border); font-family: 'Space Mono', monospace; }
+  .modal-rating {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+  }
+  .stars { color: var(--gold); font-size: 1rem; }
+  .rating-num { font-family: 'Space Mono', monospace; font-size: 1.1rem; font-weight: 700; color: var(--gold); }
+  .modal-desc {
+    font-size: 0.88rem;
+    line-height: 1.7;
+    color: #a0aec0;
+    margin-bottom: 1.25rem;
+  }
+  .streaming-section { padding: 0 1.5rem 1.5rem; }
+  .streaming-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 3px;
+    color: var(--purple3);
+    text-transform: uppercase;
+    margin-bottom: 0.75rem;
+  }
+  .streaming-pills {
+    display: flex;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+  }
+  .stream-pill {
+    padding: 0.5rem 1.1rem;
+    border-radius: 50px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    border: none;
+    cursor: default;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  .stream-netflix { background: rgba(229,9,20,0.2); color: #ff6b7a; border: 1px solid rgba(229,9,20,0.4); }
+  .stream-disney { background: rgba(17,60,252,0.2); color: #7da4ff; border: 1px solid rgba(17,60,252,0.4); }
+  .stream-amazon { background: rgba(0,168,225,0.2); color: #4dd2ff; border: 1px solid rgba(0,168,225,0.4); }
+  .stream-hbo { background: rgba(160,32,240,0.2); color: #c084fc; border: 1px solid rgba(160,32,240,0.4); }
+  .stream-apple { background: rgba(255,255,255,0.08); color: #e2e8f0; border: 1px solid rgba(255,255,255,0.15); }
+  .stream-none { background: rgba(107,114,128,0.15); color: var(--muted); border: 1px solid rgba(107,114,128,0.3); }
+
+  /* EMPTY STATE */
+  .empty-state {
+    text-align: center;
+    padding: 5rem 2rem;
+    color: var(--muted);
+  }
+  .empty-state .icon { font-size: 4rem; margin-bottom: 1rem; }
+  .empty-state h3 { font-size: 1.2rem; margin-bottom: 0.5rem; color: var(--text); }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--purple); border-radius: 3px; }
+
+  .no-results { grid-column: 1/-1; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="logo">🎬 CineVault</div>
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="searchInput" placeholder="Search movies, genres, directors…"/>
+    </div>
+    <div class="nav-tabs">
+      <button class="tab-btn active" data-tab="all" onclick="switchTab('all')">🎬 All Movies</button>
+      <button class="tab-btn" data-tab="genre" onclick="switchTab('genre')">🎭 Genre</button>
+      <button class="tab-btn" data-tab="favorites" onclick="switchTab('favorites')">❤️ Favorites <span class="fav-count" id="favCount">0</span></button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="genre-bar" id="genreBar"></div>
+  <div class="section-label" id="sectionLabel">✦ 100 Hand-Picked Movies</div>
+  <div class="movies-grid" id="moviesGrid"></div>
+</main>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+  <div class="modal" id="modal">
+    <button class="modal-close" onclick="closeModalDirect()">✕</button>
+    <div class="modal-hero">
+      <div id="modalPoster"></div>
+      <div class="modal-info">
+        <div class="modal-title" id="modalTitle"></div>
+        <div class="modal-tagline" id="modalTagline"></div>
+        <div class="modal-badges" id="modalBadges"></div>
+        <div class="modal-rating" id="modalRating"></div>
+        <div class="modal-desc" id="modalDesc"></div>
+      </div>
+    </div>
+    <div class="streaming-section">
+      <div class="streaming-label">▶ Available On</div>
+      <div class="streaming-pills" id="modalStreaming"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const MOVIES = [
+  { id:1, title:"The Shawshank Redemption", year:1994, genre:"Drama", rating:9.3, tagline:"Fear can hold you prisoner. Hope can set you free.", desc:"Two imprisoned men bond over a number of years, finding solace and eventual redemption through acts of common decency.", poster:"https://image.tmdb.org/t/p/w500/q6y0Go1tsGEsmtFryDOJo3dEmqu.jpg", streaming:["Prime Video"] },
+  { id:2, title:"The Godfather", year:1972, genre:"Crime", rating:9.2, tagline:"An offer you can't refuse.", desc:"The aging patriarch of an organized crime dynasty transfers control of his clandestine empire to his reluctant son.", poster:"https://image.tmdb.org/t/p/w500/3bhkrj58Vtu7enYsLLeHjdAGqig.jpg", streaming:["Paramount+"] },
+  { id:3, title:"The Dark Knight", year:2008, genre:"Action", rating:9.0, tagline:"Why so serious?", desc:"Batman raises the stakes in his war on crime, facing a criminal mastermind known as the Joker.", poster:"https://image.tmdb.org/t/p/w500/qJ2tW6WMUDux911r6m7haRef0WH.jpg", streaming:["Netflix","HBO Max"] },
+  { id:4, title:"Pulp Fiction", year:1994, genre:"Crime", rating:8.9, tagline:"You won't know the facts until you've seen the fiction.", desc:"The lives of two mob hitmen, a boxer, a gangster and his wife intertwine in four tales of violence and redemption.", poster:"https://image.tmdb.org/t/p/w500/d5iIlFn5s0ImszYzBPb8JPIfbXD.jpg", streaming:["Netflix"] },
+  { id:5, title:"Schindler's List", year:1993, genre:"Drama", rating:9.0, tagline:"Whoever saves one life, saves the world entire.", desc:"A businessman saves the lives of more than a thousand Jewish refugees during the Holocaust.", poster:"https://image.tmdb.org/t/p/w500/sF1U4EUQS8YHUYjNl3pMGNIQyr0.jpg", streaming:["Peacock"] },
+  { id:6, title:"Inception", year:2010, genre:"Sci-Fi", rating:8.8, tagline:"Your mind is the scene of the crime.", desc:"A thief who steals corporate secrets through dream-sharing technology is given a reverse task — planting an idea.", poster:"https://image.tmdb.org/t/p/w500/9gk7adHYeDvHkCSEqAvQNLV5Uge.jpg", streaming:["Netflix","HBO Max"] },
+  { id:7, title:"The Matrix", year:1999, genre:"Sci-Fi", rating:8.7, tagline:"Free your mind.", desc:"A hacker discovers the truth about his reality and is thrust into a war against machine overlords.", poster:"https://image.tmdb.org/t/p/w500/f89U3ADr1oiB1s9GkdPOEpXUk5H.jpg", streaming:["Netflix"] },
+  { id:8, title:"Goodfellas", year:1990, genre:"Crime", rating:8.7, tagline:"Three Decades of Life in the Mafia.", desc:"The story of Henry Hill and his life in the mob, covering his 20-odd years in organized crime.", poster:"https://image.tmdb.org/t/p/w500/aKuFiU82s5ISJpGZp7YkIr3kCUd.jpg", streaming:["HBO Max"] },
+  { id:9, title:"The Silence of the Lambs", year:1991, genre:"Thriller", rating:8.6, tagline:"Doctor Lecter will see you now.", desc:"FBI trainee Clarice Starling must seek the help of imprisoned cannibal Hannibal Lecter to catch a serial killer.", poster:"https://image.tmdb.org/t/p/w500/uS9m8OBk1A8eM9I042bx8XXpqAq.jpg", streaming:["Netflix","Prime Video"] },
+  { id:10, title:"Interstellar", year:2014, genre:"Sci-Fi", rating:8.6, tagline:"Mankind was born on Earth. It was never meant to die here.", desc:"A team of explorers travels through a wormhole in space in an attempt to ensure humanity's survival.", poster:"https://image.tmdb.org/t/p/w500/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg", streaming:["Paramount+"] },
+  { id:11, title:"Fight Club", year:1999, genre:"Thriller", rating:8.8, tagline:"Mischief. Mayhem. Soap.", desc:"An insomniac office worker forms an underground fight club with a soap salesman.", poster:"https://image.tmdb.org/t/p/w500/pB8BM7pdSp6B6Ih7QZ4DrQ3PmJK.jpg", streaming:["Disney+"] },
+  { id:12, title:"Forrest Gump", year:1994, genre:"Drama", rating:8.8, tagline:"Life is like a box of chocolates.", desc:"The presidencies of Kennedy and Johnson are witnessed through the eyes of an Alabama man with low IQ.", poster:"https://image.tmdb.org/t/p/w500/saHP97rTPS5eLmrLQEcANmKrsFl.jpg", streaming:["Paramount+"] },
+  { id:13, title:"The Lord of the Rings: The Return of the King", year:2003, genre:"Fantasy", rating:9.0, tagline:"The eye of the enemy is moving.", desc:"Gandalf and Aragorn lead the World of Men against Sauron's army while Frodo and Sam approach Mount Doom.", poster:"https://image.tmdb.org/t/p/w500/rCzpDGLbOoPwLjy3OAm5NUPOTrC.jpg", streaming:["HBO Max","Prime Video"] },
+  { id:14, title:"Star Wars: A New Hope", year:1977, genre:"Sci-Fi", rating:8.6, tagline:"A long time ago in a galaxy far, far away...", desc:"Luke Skywalker joins rebels to rescue Princess Leia from Darth Vader and destroy the Death Star.", poster:"https://image.tmdb.org/t/p/w500/6FfCtAuVAW8XJjZ7eWeLibRLWTw.jpg", streaming:["Disney+"] },
+  { id:15, title:"Parasite", year:2019, genre:"Thriller", rating:8.5, tagline:"Act like you own the place.", desc:"Greed and class discrimination threaten the symbiotic relationship between two Korean families.", poster:"https://image.tmdb.org/t/p/w500/7IiTTgloJzvGI1TAYymCfbfl3vT.jpg", streaming:["Hulu"] },
+  { id:16, title:"Avengers: Endgame", year:2019, genre:"Action", rating:8.4, tagline:"Whatever it takes.", desc:"After half of all life is snapped away, the Avengers assemble once more to undo Thanos's actions.", poster:"https://image.tmdb.org/t/p/w500/or06FN3Dka5tukK1e9sl16pB3iy.jpg", streaming:["Disney+"] },
+  { id:17, title:"The Lion King", year:1994, genre:"Animation", rating:8.5, tagline:"Life's greatest adventure is finding your place in the Circle of Life.", desc:"Lion prince Simba flees his kingdom after his father's murder, only to return years later to reclaim his throne.", poster:"https://image.tmdb.org/t/p/w500/sKCr78MXSLixwmZ8DyJLrpMsd15.jpg", streaming:["Disney+"] },
+  { id:18, title:"Spirited Away", year:2001, genre:"Animation", rating:8.6, tagline:"The tunnel led Chihiro to a magical world.", desc:"A young girl becomes trapped in a spirit world and must work to free herself and her parents.", poster:"https://image.tmdb.org/t/p/w500/39wmItIWsg5sZMyRUHLkWBcuVCM.jpg", streaming:["HBO Max","Netflix"] },
+  { id:19, title:"Joker", year:2019, genre:"Drama", rating:8.4, tagline:"Put on a happy face.", desc:"Arthur Fleck, a failed stand-up comedian, slowly descends into madness and becomes the criminal mastermind Joker.", poster:"https://image.tmdb.org/t/p/w500/udDclJoHjfjb8Ekgsd4FDteOkCU.jpg", streaming:["HBO Max","Prime Video"] },
+  { id:20, title:"Titanic", year:1997, genre:"Romance", rating:7.9, tagline:"Nothing on Earth could come between them.", desc:"A seventeen-year-old aristocrat falls in love with a kind but poor artist aboard the ill-fated R.M.S. Titanic.", poster:"https://image.tmdb.org/t/p/w500/9xjZS2rlVxm8SFx8kPC3aIGCOYQ.jpg", streaming:["Paramount+"] },
+  { id:21, title:"Spider-Man: Into the Spider-Verse", year:2018, genre:"Animation", rating:8.4, tagline:"More than one kid can wear the mask.", desc:"Teen Miles Morales becomes the Spider-Man of his universe and must stop a threat across the multiverse.", poster:"https://image.tmdb.org/t/p/w500/iiZZdoQBEYBv6id8su7ImL0oCbD.jpg", streaming:["Netflix","Disney+"] },
+  { id:22, title:"Get Out", year:2017, genre:"Horror", rating:7.7, tagline:"Just because you're invited doesn't mean you're welcome.", desc:"A young Black man visits his white girlfriend's family estate and discovers more than expected.", poster:"https://image.tmdb.org/t/p/w500/tFXcEccSQMf3lfhfXKSU9iRBpa3.jpg", streaming:["Peacock","Prime Video"] },
+  { id:23, title:"Mad Max: Fury Road", year:2015, genre:"Action", rating:8.1, tagline:"What a lovely day!", desc:"In a post-apocalyptic wasteland, a woman rebels against a tyrannical ruler in a journey across the desert.", poster:"https://image.tmdb.org/t/p/w500/8tZYtuWezp8JbcsvHYO0O46tFbo.jpg", streaming:["HBO Max"] },
+  { id:24, title:"Whiplash", year:2014, genre:"Drama", rating:8.5, tagline:"The road to greatness can take you to the edge.", desc:"A promising young drummer enrolls at a cut-throat music conservatory, where his new instructor will stop at nothing.", poster:"https://image.tmdb.org/t/p/w500/7fn624j5lj3xTme2SgiLCeuedmO.jpg", streaming:["Netflix","Prime Video"] },
+  { id:25, title:"The Grand Budapest Hotel", year:2014, genre:"Comedy", rating:8.1, tagline:"A world of pure imagination.", desc:"The adventures of Gustave H, a legendary concierge at a famous European hotel between the wars.", poster:"https://image.tmdb.org/t/p/w500/eWdyYQreja6JfmxZBGgM83iGQpX.jpg", streaming:["Disney+"] },
+  { id:26, title:"Django Unchained", year:2012, genre:"Western", rating:8.4, tagline:"Life, liberty, and the pursuit of vengeance.", desc:"With the help of a German bounty hunter, a freed slave sets out to rescue his wife from a Mississippi plantation owner.", poster:"https://image.tmdb.org/t/p/w500/7oWY8VDWW7thTzWh3OKYRkWcKhI.jpg", streaming:["Netflix"] },
+  { id:27, title:"Blade Runner 2049", year:2017, genre:"Sci-Fi", rating:8.0, tagline:"The key to the future is finally unearthed.", desc:"A new blade runner discovers a long-buried secret that has the potential to plunge society into chaos.", poster:"https://image.tmdb.org/t/p/w500/gajva2L0rPYkEWjzgFlBXCAVBE5.jpg", streaming:["Prime Video"] },
+  { id:28, title:"La La Land", year:2016, genre:"Romance", rating:8.0, tagline:"Here's to the ones who dream.", desc:"A jazz musician and an aspiring actress fall in love and struggle to achieve their dreams in Los Angeles.", poster:"https://image.tmdb.org/t/p/w500/uDO8zWDhfWwoFdKS4fzkUJt0Rf0.jpg", streaming:["Netflix","Prime Video"] },
+  { id:29, title:"Hereditary", year:2018, genre:"Horror", rating:7.3, tagline:"Every family tree hides a secret.", desc:"A grieving family is haunted by dark secrets after the grandmother's death unravels horrifying truth.", poster:"https://image.tmdb.org/t/p/w500/lHV8HHlhwxSqfDeU7hjBqnqsq9w.jpg", streaming:["Prime Video"] },
+  { id:30, title:"The Revenant", year:2015, genre:"Adventure", rating:8.0, tagline:"Blood lost. Life found.", desc:"A frontiersman on a fur trading expedition fights for survival after being mauled by a bear.", poster:"https://image.tmdb.org/t/p/w500/ji3ecJphATlVgZhVIt9H7HpfaFT.jpg", streaming:["Disney+"] },
+  { id:31, title:"Avengers: Infinity War", year:2018, genre:"Action", rating:8.4, tagline:"Destiny arrives.", desc:"The Avengers must stop the powerful Thanos from collecting all six Infinity Stones.", poster:"https://image.tmdb.org/t/p/w500/7WsyChQLEftFiDOVTGkv3hFpyyt.jpg", streaming:["Disney+"] },
+  { id:32, title:"The Prestige", year:2006, genre:"Thriller", rating:8.5, tagline:"Are you watching closely?", desc:"Two stage magicians engage in a bitter rivalry and sabotage each other's performances.", poster:"https://image.tmdb.org/t/p/w500/tRNlZbgNCNOpLpbPEz5L8G8A0JN.jpg", streaming:["HBO Max"] },
+  { id:33, title:"No Country for Old Men", year:2007, genre:"Crime", rating:8.2, tagline:"There are no clean getaways.", desc:"Violence and fate collide when a Texas hunter stumbles upon a drug deal gone wrong.", poster:"https://image.tmdb.org/t/p/w500/6dy7kLHBFWRoFRFZMrHWuSFBDRe.jpg", streaming:["Paramount+"] },
+  { id:34, title:"Gladiator", year:2000, genre:"Action", rating:8.5, tagline:"A general becomes a slave. A slave becomes a gladiator. A gladiator defies an emperor.", desc:"A betrayed Roman general seeks revenge against the corrupt emperor who murdered his family.", poster:"https://image.tmdb.org/t/p/w500/ty8TGRuvJLPUmAR1H1nRIsgwvim.jpg", streaming:["Paramount+"] },
+  { id:35, title:"Oppenheimer", year:2023, genre:"Drama", rating:8.3, tagline:"The world forever changes.", desc:"The story of J. Robert Oppenheimer's role in the development of the atomic bomb during World War II.", poster:"https://image.tmdb.org/t/p/w500/8Gxv8gSFCU0XGDykEGv7zR1n2ua.jpg", streaming:["Peacock"] },
+  { id:36, title:"Barbie", year:2023, genre:"Comedy", rating:7.0, tagline:"She's everything. He's just Ken.", desc:"Barbie and Ken leave the perfect world of Barbieland and find themselves in the real world.", poster:"https://image.tmdb.org/t/p/w500/iuFNMS8U5cb6xfzi51Dbkovj7vM.jpg", streaming:["HBO Max","Prime Video"] },
+  { id:37, title:"Everything Everywhere All at Once", year:2022, genre:"Sci-Fi", rating:7.8, tagline:"The fate of the multiverse rests on a laundromat owner.", desc:"A middle-aged Chinese immigrant is swept into an insane adventure in the multiverse.", poster:"https://image.tmdb.org/t/p/w500/w3LxiVYdWWRvEVdn5RYq6jIqkb1.jpg", streaming:["Showtime"] },
+  { id:38, title:"Top Gun: Maverick", year:2022, genre:"Action", rating:8.2, tagline:"Feel the need. The need for speed.", desc:"After 30 years, Maverick trains a new generation of pilots for a dangerous mission.", poster:"https://image.tmdb.org/t/p/w500/62HCnUTHJl3WZbXsGbZPAFpnm6T.jpg", streaming:["Paramount+"] },
+  { id:39, title:"Black Panther", year:2018, genre:"Action", rating:7.3, tagline:"Long live the king.", desc:"T'Challa returns home to Wakanda to take the throne but faces a powerful enemy.", poster:"https://image.tmdb.org/t/p/w500/uxzzxijgPIY7slzFvMotPv8wjKA.jpg", streaming:["Disney+"] },
+  { id:40, title:"Doctor Strange in the Multiverse of Madness", year:2022, genre:"Action", rating:6.9, tagline:"Enter a new dimension of Strange.", desc:"Doctor Strange teams with a mysterious America Chavez to navigate the Multiverse.", poster:"https://image.tmdb.org/t/p/w500/9Gtg2DzBhmYamXBS1hKAhiwbBKS.jpg", streaming:["Disney+"] },
+  { id:41, title:"The Batman", year:2022, genre:"Action", rating:7.9, tagline:"Unmask the truth.", desc:"Batman ventures into Gotham City's underworld when a sadistic killer leaves behind a trail of cryptic clues.", poster:"https://image.tmdb.org/t/p/w500/74xTEgt7R36Fpooo50r9T25onhq.jpg", streaming:["HBO Max"] },
+  { id:42, title:"Dune", year:2021, genre:"Sci-Fi", rating:8.0, tagline:"Beyond fear, destiny awaits.", desc:"Paul Atreides travels to the most dangerous planet in the universe to secure his family's future.", poster:"https://image.tmdb.org/t/p/w500/d5NXSklXo0qyIYkgV94XAgMIckC.jpg", streaming:["HBO Max"] },
+  { id:43, title:"Free Guy", year:2021, genre:"Comedy", rating:7.1, tagline:"Life's too short to be a background character.", desc:"A bank teller discovers he is an NPC in a video game and sets out to become the hero.", poster:"https://image.tmdb.org/t/p/w500/xmbU4JTUm4JFlaCzWxMFJMdRCoH.jpg", streaming:["Disney+"] },
+  { id:44, title:"Soul", year:2020, genre:"Animation", rating:8.0, tagline:"Everyone matters.", desc:"A musician who has lost his passion for life discovers what it truly means to have a soul.", poster:"https://image.tmdb.org/t/p/w500/hm58Jw4Lw8OIeECIq5qyPYhAeRJ.jpg", streaming:["Disney+"] },
+  { id:45, title:"Tenet", year:2020, genre:"Action", rating:7.3, tagline:"Time runs out.", desc:"A secret agent is given a single word to operate and prevent World War III in a mission involving time manipulation.", poster:"https://image.tmdb.org/t/p/w500/k68nPLbIST6NP96JmTxmZijWhEy.jpg", streaming:["HBO Max","Prime Video"] },
+  { id:46, title:"1917", year:2019, genre:"War", rating:8.3, tagline:"Time is the enemy.", desc:"Two soldiers are sent to deliver a message to stop a doomed attack in World War I.", poster:"https://image.tmdb.org/t/p/w500/iZf0KyrE25z1sage4SYQLMr73zE.jpg", streaming:["Netflix","Prime Video"] },
+  { id:47, title:"Once Upon a Time in Hollywood", year:2019, genre:"Drama", rating:7.6, tagline:"Yesterday was real.", desc:"A faded TV actor and his stunt double strive to achieve fame and success in the film industry of the 1960s.", poster:"https://image.tmdb.org/t/p/w500/8j58iEBw9pOXFD2L0nt0ZXeHviB.jpg", streaming:["Netflix"] },
+  { id:48, title:"John Wick", year:2014, genre:"Action", rating:7.4, tagline:"Don't set him off.", desc:"An ex-hitman comes out of retirement to track down the gangsters that killed his dog.", poster:"https://image.tmdb.org/t/p/w500/fZPSd91yGE9fCcCe6OoQr6E3Bev.jpg", streaming:["Netflix","Peacock"] },
+  { id:49, title:"Knives Out", year:2019, genre:"Mystery", rating:7.9, tagline:"Hell of a twist, huh?", desc:"A detective investigates the death of a patriarch of an eccentric, combative family.", poster:"https://image.tmdb.org/t/p/w500/pThyQovXQrws2hmUT087tulQcd0.jpg", streaming:["Netflix"] },
+  { id:50, title:"Glass Onion", year:2022, genre:"Mystery", rating:7.1, tagline:"Gather your suspects.", desc:"Tech billionaire Miles Bron invites friends to his private island. Detective Benoit Blanc is also there.", poster:"https://image.tmdb.org/t/p/w500/vI9GHan0CYFnuVzZ1RHW3SAjW0E.jpg", streaming:["Netflix"] },
+  { id:51, title:"The Wolf of Wall Street", year:2013, genre:"Drama", rating:8.2, tagline:"More is never enough.", desc:"Jordan Belfort rises to prominence on Wall Street, leading to his downfall due to crime and corruption.", poster:"https://image.tmdb.org/t/p/w500/pWHf4khOloNVfCxscsXFj3jj6gP.jpg", streaming:["Paramount+"] },
+  { id:52, title:"Catch Me If You Can", year:2002, genre:"Crime", rating:8.1, tagline:"The true story of a real fake.", desc:"Based on the true story of Frank Abagnale Jr., who successfully performed cons worth millions before age 21.", poster:"https://image.tmdb.org/t/p/w500/sdEExpo4sh0FvKyJx6GIWMvJOzh.jpg", streaming:["Netflix"] },
+  { id:53, title:"The Social Network", year:2010, genre:"Drama", rating:7.8, tagline:"You don't get to 500 million friends without making a few enemies.", desc:"Harvard student Mark Zuckerberg creates the social networking site that would become Facebook.", poster:"https://image.tmdb.org/t/p/w500/n0ybibhJtQ5icDqTp8eRytcIHJx.jpg", streaming:["Netflix"] },
+  { id:54, title:"Arrival", year:2016, genre:"Sci-Fi", rating:7.9, tagline:"Why are they here?", desc:"A linguist works with the military to communicate with alien lifeforms after twelve mysterious spacecraft appear.", poster:"https://image.tmdb.org/t/p/w500/x2FJsf1ElAgr63Y3PNPtJrcmpoe.jpg", streaming:["Paramount+"] },
+  { id:55, title:"Ex Machina", year:2014, genre:"Sci-Fi", rating:7.7, tagline:"What happens to me if I fail your test?", desc:"A programmer is invited to administer the Turing test to an AI with a humanoid robot.", poster:"https://image.tmdb.org/t/p/w500/5G4CqKMsAGFNerCf0tCP9oUkGHK.jpg", streaming:["Netflix","Prime Video"] },
+  { id:56, title:"Black Swan", year:2010, genre:"Drama", rating:8.0, tagline:"Perfection is not just about control.", desc:"A ballet dancer wins the lead in Swan Lake and becomes obsessed to the point of deterioration.", poster:"https://image.tmdb.org/t/p/w500/pMOGLYkbOuVVMk0YbR3BcRvNvuQ.jpg", streaming:["Disney+"] },
+  { id:57, title:"Shutter Island", year:2010, genre:"Thriller", rating:8.1, tagline:"Someone is missing.", desc:"In 1954, a U.S. Marshal investigates the disappearance of a murderer who escaped from a hospital for the criminally insane.", poster:"https://image.tmdb.org/t/p/w500/kCGlIMHnOm8JPXtpydLEFCHl3dn.jpg", streaming:["Netflix","Paramount+"] },
+  { id:58, title:"A Beautiful Mind", year:2001, genre:"Drama", rating:8.2, tagline:"He saw the world in a way no one could have imagined.", desc:"After John Nash, a brilliant mathematician, discovers a mysterious pattern, he becomes entangled in a hunt for a Soviet spy.", poster:"https://image.tmdb.org/t/p/w500/2WXopkLJCWFkpnJi4Goi85TGjST.jpg", streaming:["Peacock","Prime Video"] },
+  { id:59, title:"The Truman Show", year:1998, genre:"Drama", rating:8.2, tagline:"On the air. Unaware.", desc:"An insurance salesman discovers his whole life is actually a reality TV show.", poster:"https://image.tmdb.org/t/p/w500/vuza0WqY239yBXOadKlGwJsZJFE.jpg", streaming:["Paramount+"] },
+  { id:60, title:"Good Will Hunting", year:1997, genre:"Drama", rating:8.3, tagline:"Some people can never believe in themselves, until someone believes in them.", desc:"A janitor at MIT has a gift for mathematics and is discovered by a renowned professor.", poster:"https://image.tmdb.org/t/p/w500/bABCcRLOFRn9qYHqsEKjcuV92wZ.jpg", streaming:["HBO Max","Prime Video"] },
+  { id:61, title:"Saving Private Ryan", year:1998, genre:"War", rating:8.6, tagline:"In the last great invasion of the last great war, the greatest challenge for eight men was saving one.", desc:"Following the Normandy Landings, a group of U.S. soldiers go behind enemy lines to retrieve a paratrooper.", poster:"https://image.tmdb.org/t/p/w500/1wY4psJ5NVEhCuOYROwLH2XExM2.jpg", streaming:["Paramount+"] },
+  { id:62, title:"American History X", year:1998, genre:"Drama", rating:8.5, tagline:"Some legacies must end.", desc:"A former neo-Nazi skinhead tries to prevent his younger brother from going down the same wrong path.", poster:"https://image.tmdb.org/t/p/w500/4PaGGg6UJeFMLySlQ8Xg5H3hmb4.jpg", streaming:["Netflix","HBO Max"] },
+  { id:63, title:"The Departed", year:2006, genre:"Crime", rating:8.5, tagline:"Cops or criminals. When you're facing a loaded gun, what's the difference?", desc:"An undercover cop and a mole in the police attempt to identify each other while infiltrating an Irish gang.", poster:"https://image.tmdb.org/t/p/w500/nT97ifVT2J1yMQmeq20Qblg61T.jpg", streaming:["Netflix","HBO Max"] },
+  { id:64, title:"Oldboy", year:2003, genre:"Thriller", rating:8.4, tagline:"15 years of imprisonment. 5 days to discover the truth.", desc:"After being imprisoned for 15 years, a man is released and has 5 days to discover why he was held.", poster:"https://image.tmdb.org/t/p/w500/pWEl5nrGOXSBFsExUrs3NrfIVNF.jpg", streaming:["Shudder"] },
+  { id:65, title:"Eternal Sunshine of the Spotless Mind", year:2004, genre:"Romance", rating:8.3, tagline:"You can erase someone from your mind. Getting them out of your heart is another story.", desc:"When their relationship turns sour, a couple undergoes a procedure to erase each other from their memories.", poster:"https://image.tmdb.org/t/p/w500/5MwkWH9tYHv3oWd8rL5RxPDkUhB.jpg", streaming:["Peacock","Prime Video"] },
+  { id:66, title:"Memento", year:2000, genre:"Mystery", rating:8.4, tagline:"Some memories are best forgotten.", desc:"A man with short-term memory loss attempts to track down his wife's murderer.", poster:"https://image.tmdb.org/t/p/w500/yuNs09hvpHVU1cBTCAk9zxsL2oW.jpg", streaming:["Prime Video"] },
+  { id:67, title:"Pan's Labyrinth", year:2006, genre:"Fantasy", rating:8.2, tagline:"Innocence has a power evil cannot imagine.", desc:"In postwar Spain, a girl escapes her grim reality through a mythical labyrinth filled with dark creatures.", poster:"https://image.tmdb.org/t/p/w500/htTTPWkocRhZ7LMg3lTsXXPqTOJ.jpg", streaming:["HBO Max","Prime Video"] },
+  { id:68, title:"City of God", year:2002, genre:"Crime", rating:8.6, tagline:"If you run, the beast catches you. If you stay, the beast eats you.", desc:"Two childhood friends in Rio de Janeiro take different paths; one becomes a photographer, the other a drug lord.", poster:"https://image.tmdb.org/t/p/w500/k7eYdWvhYQyRQoU2TB2A2Xu2grZ.jpg", streaming:["Netflix"] },
+  { id:69, title:"Amélie", year:2001, genre:"Romance", rating:8.3, tagline:"One person can change your life forever.", desc:"Amélie is an shy waitress in Paris who anonymously orchestrates the lives of those around her.", poster:"https://image.tmdb.org/t/p/w500/f6SJBiQKmjdEMRbaLqHdJ1bEdWw.jpg", streaming:["HBO Max"] },
+  { id:70, title:"The Intouchables", year:2011, genre:"Drama", rating:8.5, tagline:"Sometimes you have to reach into someone else's world to find out what's missing in your own.", desc:"A rich quadriplegic man hires a young man from the projects to be his caretaker.", poster:"https://image.tmdb.org/t/p/w500/1edZC2CGGJ3IgAv0qFpkxI7LHGQ.jpg", streaming:["Netflix"] },
+  { id:71, title:"Life of Pi", year:2012, genre:"Adventure", rating:7.9, tagline:"An extraordinary journey.", desc:"A young man who survives a disaster at sea is hurtled into an epic journey of adventure and discovery.", poster:"https://image.tmdb.org/t/p/w500/t1XRGO5FhEoAPCLv14rjY5m1Q9y.jpg", streaming:["Disney+"] },
+  { id:72, title:"Casino Royale", year:2006, genre:"Action", rating:8.0, tagline:"Everyone has their weakness. For Bond, it's Vesper.", desc:"Armed with a licence to kill, Bond must defeat Joueur du Monde in a high-stakes poker game.", poster:"https://image.tmdb.org/t/p/w500/34Dvd3jMSv5q3HiCSwNBmFitvwY.jpg", streaming:["Netflix","Prime Video"] },
+  { id:73, title:"The Martian", year:2015, genre:"Sci-Fi", rating:8.0, tagline:"Bring him home.", desc:"An astronaut is presumed dead and left behind on Mars, and must survive until a rescue can reach him.", poster:"https://image.tmdb.org/t/p/w500/5aGhaIHYuQbqlHWvWYqMCnj40y2.jpg", streaming:["Disney+"] },
+  { id:74, title:"Gone Girl", year:2014, genre:"Thriller", rating:8.1, tagline:"What are you thinking? How are you feeling? What have we done to each other?", desc:"With his wife's disappearance, a man becomes the primary suspect as shocking revelations unfold.", poster:"https://image.tmdb.org/t/p/w500/fLMRD3F59o9jnc77Qlmmd6RSZJV.jpg", streaming:["Disney+","HBO Max"] },
+  { id:75, title:"The Hateful Eight", year:2015, genre:"Western", rating:7.8, tagline:"No one comes up here without a damn good reason.", desc:"In post-Civil War Wyoming, two bounty hunters and their prisoner get stranded at a stagecoach inn.", poster:"https://image.tmdb.org/t/p/w500/tpQnDeHY15szIXvpnhlprufz4d.jpg", streaming:["Netflix"] },
+  { id:76, title:"Baby Driver", year:2017, genre:"Action", rating:7.6, tagline:"All you need is one killer track.", desc:"A young getaway driver is coerced into working for a crime boss, where he must outwit henchmen.", poster:"https://image.tmdb.org/t/p/w500/Da9Ce9TBHP2nMGXi0kjt4wixPHB.jpg", streaming:["Netflix","Prime Video"] },
+  { id:77, title:"The Lighthouse", year:2019, genre:"Horror", rating:7.5, tagline:"How long have we been on this rock?", desc:"Two lighthouse keepers try to maintain their sanity while living on a remote New England island.", poster:"https://image.tmdb.org/t/p/w500/3nGVMFqrLasGLGWt3jRh8HxJhJC.jpg", streaming:["Prime Video"] },
+  { id:78, title:"Midsommar", year:2019, genre:"Horror", rating:7.2, tagline:"Let the festivities begin.", desc:"A couple travels to Sweden to visit a rural hometown's fabled summer festival that soon turns sinister.", poster:"https://image.tmdb.org/t/p/w500/7LEI8ulZzO5gy9Ww2NVCrKmHeDZ.jpg", streaming:["Prime Video"] },
+  { id:79, title:"Portrait of a Lady on Fire", year:2019, genre:"Romance", rating:8.1, tagline:"Do all lovers feel as if they are inventing something?", desc:"On an isolated island in Brittany at the end of the eighteenth century, a female painter falls in love with her subject.", poster:"https://image.tmdb.org/t/p/w500/3l3TYFo9rDhX55QmIrGFRR2hM14.jpg", streaming:["Criterion","Hulu"] },
+  { id:80, title:"The Favourite", year:2018, genre:"Drama", rating:7.5, tagline:"Power is the best kind of love.", desc:"In early 18th century England, a frail Queen Anne occupies the throne and her close friend Lady Sarah holds power.", poster:"https://image.tmdb.org/t/p/w500/fBH7KCQ6wJ8CVLW58RMJuZ2mCwV.jpg", streaming:["Hulu"] },
+  { id:81, title:"Green Book", year:2018, genre:"Drama", rating:8.2, tagline:"It takes courage to change hearts.", desc:"A working-class Italian-American bouncer becomes the driver of an African-American classical pianist on a tour of the Deep South.", poster:"https://image.tmdb.org/t/p/w500/7BsvSuDQuoqhWmU2fL7Wqj5NOmL.jpg", streaming:["Peacock"] },
+  { id:82, title:"Spotlight", year:2015, genre:"Drama", rating:8.1, tagline:"Break the story. Break the silence.", desc:"The true story of how the Boston Globe uncovered the massive scandal of child molestation and cover-up within the Catholic Church.", poster:"https://image.tmdb.org/t/p/w500/nQHa5TMCVaElYuT3c3JIGIGjQEs.jpg", streaming:["Prime Video","Peacock"] },
+  { id:83, title:"Room", year:2015, genre:"Drama", rating:8.1, tagline:"The world is bigger than you think.", desc:"Held captive for years in an enclosed space, a woman and her young son find a way to escape.", poster:"https://image.tmdb.org/t/p/w500/f3JBDtAUKKkv1ZsHAzUkMibrSvU.jpg", streaming:["Hulu"] },
+  { id:84, title:"Moonlight", year:2016, genre:"Drama", rating:7.4, tagline:"Who is you?", desc:"A young Black man grapples with his identity and sexuality while experiencing the hardships of life in Miami.", poster:"https://image.tmdb.org/t/p/w500/4911T5FbJ9eAlnCh685HuHCHbFz.jpg", streaming:["Paramount+","Prime Video"] },
+  { id:85, title:"Drive", year:2011, genre:"Action", rating:7.8, tagline:"There are no clean getaways.", desc:"A Hollywood stunt performer who moonlights as a getaway driver gets entangled in a dangerous heist.", poster:"https://image.tmdb.org/t/p/w500/rcJHHaPiS48bBWRX5xkLqhJJLXq.jpg", streaming:["Netflix","Prime Video"] },
+  { id:86, title:"Prisoners", year:2013, genre:"Thriller", rating:8.1, tagline:"Every second counts.", desc:"When two little girls go missing, a desperate father takes matters into his own hands as the detective searches.", poster:"https://image.tmdb.org/t/p/w500/iLKn653JA3a5A7R1kMJFnRSjNlv.jpg", streaming:["Netflix"] },
+  { id:87, title:"Nightcrawler", year:2014, genre:"Thriller", rating:7.9, tagline:"The city shines brightest at night.", desc:"A driven young man discovers the world of crime journalism and blurs ethical lines to get the perfect story.", poster:"https://image.tmdb.org/t/p/w500/j9HrX8f7GbZQm1BrBiR40uFQZSb.jpg", streaming:["Netflix","Prime Video"] },
+  { id:88, title:"Zodiac", year:2007, genre:"Mystery", rating:7.7, tagline:"There's more than one way to lose your life to a killer.", desc:"In the late 1960s, a serial killer taunts police and journalists with coded messages in San Francisco.", poster:"https://image.tmdb.org/t/p/w500/qTAChG0GByj8wvO5AroXpO7oRst.jpg", streaming:["Paramount+"] },
+  { id:89, title:"Se7en", year:1995, genre:"Thriller", rating:8.6, tagline:"Seven deadly sins. Seven ways to die.", desc:"Two homicide detectives are on a frantic hunt for a serial killer who justifies his crimes as absolution.", poster:"https://image.tmdb.org/t/p/w500/6yoghtyTpznpBik8EngEmJskVUO.jpg", streaming:["Netflix","Prime Video"] },
+  { id:90, title:"Heat", year:1995, genre:"Crime", rating:8.3, tagline:"A Los Angeles crime saga.", desc:"A group of professional bank robbers clash with the police as a veteran detective pursues them.", poster:"https://image.tmdb.org/t/p/w500/zMyfPUelumio3tiDKPffaUpsQTD.jpg", streaming:["HBO Max"] },
+  { id:91, title:"Cast Away", year:2000, genre:"Adventure", rating:7.8, tagline:"At the edge of the world, his journey begins.", desc:"A FedEx executive undergoes a physical and emotional transformation after being stranded on a deserted island.", poster:"https://image.tmdb.org/t/p/w500/ib0kNRXmOHBs3IhyKwZE0cQTU5r.jpg", streaming:["HBO Max"] },
+  { id:92, title:"The Sixth Sense", year:1999, genre:"Horror", rating:8.2, tagline:"Not every gift is a blessing.", desc:"A boy who communicates with spirits seeks the help of a disheartened child psychologist.", poster:"https://image.tmdb.org/t/p/w500/4vU4GiLaFQmr0Z3EaxfxDPhbuyA.jpg", streaming:["Disney+"] },
+  { id:93, title:"Requiem for a Dream", year:2000, genre:"Drama", rating:8.3, tagline:"Their dream became their addiction.", desc:"The drug-induced utopias of four Coney Island residents are shattered when their addictions run deep.", poster:"https://image.tmdb.org/t/p/w500/nOd6vjEmzCT0k4VYqsA2hw4PpSI.jpg", streaming:["Tubi"] },
+  { id:94, title:"Her", year:2013, genre:"Romance", rating:8.0, tagline:"A love story for the digital age.", desc:"A lonely writer develops an unlikely relationship with an operating system designed to meet his every need.", poster:"https://image.tmdb.org/t/p/w500/eCOtqtfvn7mxGFsDDmFaEFzHvx.jpg", streaming:["Netflix"] },
+  { id:95, title:"The Big Lebowski", year:1998, genre:"Comedy", rating:8.1, tagline:"Her life was in their hands. Now her toe is in the mail.", desc:"'The Dude' Lebowski is mistaken for a millionaire namesake whose trophy wife has been kidnapped.", poster:"https://image.tmdb.org/t/p/w500/ezTnO7BMZXB1TftYSqjEoJLv1BW.jpg", streaming:["Netflix"] },
+  { id:96, title:"Superbad", year:2007, genre:"Comedy", rating:7.6, tagline:"A night they'll never forget.", desc:"Two co-dependent high school seniors are forced to deal with separation anxiety after their plan to lose their virginity.", poster:"https://image.tmdb.org/t/p/w500/ek8e8txUyFmR0EGSF0K8CnZEaUr.jpg", streaming:["Netflix","Peacock"] },
+  { id:97, title:"Guardians of the Galaxy", year:2014, genre:"Action", rating:8.0, tagline:"You're welcome.", desc:"A group of intergalactic criminals must pull together to stop a fanatical warrior with plans to purge the universe.", poster:"https://image.tmdb.org/t/p/w500/r7vmZjiyZw9rpJMQJdXpjgiCOk.jpg", streaming:["Disney+"] },
+  { id:98, title:"The Truman Show", year:1998, genre:"Drama", rating:8.2, tagline:"How's it going to end?", desc:"An insurance salesman/man discovers his whole life is actually a reality TV show.", poster:"https://image.tmdb.org/t/p/w500/vuza0WqY239yBXOadKlGwJsZJFE.jpg", streaming:["Paramount+"] },
+  { id:99, title:"Coco", year:2017, genre:"Animation", rating:8.4, tagline:"The music is in you.", desc:"Aspiring musician Miguel enters the Land of the Dead to find his great-great-grandfather and fulfil his dream.", poster:"https://image.tmdb.org/t/p/w500/gGEsBPAijhVUFoiNpgZXqRVWJt2.jpg", streaming:["Disney+"] },
+  { id:100, title:"Dune: Part Two", year:2024, genre:"Sci-Fi", rating:8.5, tagline:"Long live the fighters.", desc:"Paul Atreides unites with Chani and the Fremen while seeking revenge against those who destroyed his family.", poster:"https://image.tmdb.org/t/p/w500/8b8R8l88Qje9dn9OE8PY05Nxl1X.jpg", streaming:["Peacock","Prime Video"] }
+];
+
+const GENRES = ["All", "Action", "Adventure", "Animation", "Comedy", "Crime", "Drama", "Fantasy", "Horror", "Mystery", "Romance", "Sci-Fi", "Thriller", "War", "Western"];
+const STREAMING_ICONS = {
+  "Netflix": "🔴",
+  "Disney+": "🔵",
+  "Prime Video": "🟦",
+  "HBO Max": "🟣",
+  "Paramount+": "⭐",
+  "Peacock": "🦚",
+  "Hulu": "🟢",
+  "Apple TV+": "🍎",
+  "Shudder": "👻",
+  "Showtime": "🎬",
+  "Criterion": "🎭",
+  "Tubi": "📺",
+  "default": "📺"
+};
+const STREAMING_CLASSES = {
+  "Netflix": "stream-netflix",
+  "Disney+": "stream-disney",
+  "Prime Video": "stream-amazon",
+  "HBO Max": "stream-hbo",
+  "Apple TV+": "stream-apple"
+};
+
+let favorites = JSON.parse(localStorage.getItem('cinevault-favs') || '[]');
+let currentTab = 'all';
+let currentGenre = 'All';
+let searchQuery = '';
+
+function buildGenreBar() {
+  const bar = document.getElementById('genreBar');
+  bar.innerHTML = GENRES.map(g => `<button class="genre-pill ${g === currentGenre ? 'active' : ''}" onclick="setGenre('${g}')">${g}</button>`).join('');
+}
+
+function setGenre(g) {
+  currentGenre = g;
+  buildGenreBar();
+  renderMovies();
+}
+
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  renderMovies();
+}
+
+function getFilteredMovies() {
+  let list = MOVIES;
+  if (currentTab === 'favorites') list = list.filter(m => favorites.includes(m.id));
+  if (currentGenre !== 'All') list = list.filter(m => m.genre === currentGenre);
+  if (searchQuery) list = list.filter(m => m.title.toLowerCase().includes(searchQuery) || m.genre.toLowerCase().includes(searchQuery) || String(m.year).includes(searchQuery));
+  return list;
+}
+
+function starRating(r) {
+  const full = Math.round(r / 2);
+  return '★'.repeat(full) + '☆'.repeat(5 - full);
+}
+
+function toggleFav(id, e) {
+  e.stopPropagation();
+  if (favorites.includes(id)) favorites = favorites.filter(f => f !== id);
+  else favorites.push(id);
+  localStorage.setItem('cinevault-favs', JSON.stringify(favorites));
+  document.getElementById('favCount').textContent = favorites.length;
+  document.querySelectorAll(`.fav-btn[data-id="${id}"]`).forEach(b => {
+    b.classList.toggle('active', favorites.includes(id));
+    b.textContent = favorites.includes(id) ? '❤️' : '🤍';
+  });
+  if (currentTab === 'favorites') renderMovies();
+}
+
+function renderMovies() {
+  const grid = document.getElementById('moviesGrid');
+  const label = document.getElementById('sectionLabel');
+  const list = getFilteredMovies();
+  document.getElementById('favCount').textContent = favorites.length;
+
+  if (list.length === 0) {
+    grid.innerHTML = `<div class="empty-state no-results"><div class="icon">${currentTab === 'favorites' ? '💔' : '🎬'}</div><h3>${currentTab === 'favorites' ? 'No favourites yet' : 'No movies found'}</h3><p>${currentTab === 'favorites' ? 'Tap the 🤍 on any movie to save it here.' : 'Try a different search or genre.'}</p></div>`;
+    label.textContent = '✦ 0 Movies';
+    return;
+  }
+
+  label.textContent = `✦ ${list.length} Movie${list.length !== 1 ? 's' : ''}${currentTab === 'favorites' ? ' in Favourites' : ''}${currentGenre !== 'All' ? ` · ${currentGenre}` : ''}`;
+
+  grid.innerHTML = list.map((m, i) => `
+    <div class="movie-card" onclick="openModal(${m.id})" style="animation-delay:${Math.min(i * 0.03, 0.5)}s">
+      <img class="card-poster" src="${m.poster}" alt="${m.title}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"/>
+      <div class="card-poster-placeholder" style="display:none">🎬</div>
+      <span class="genre-tag">${m.genre}</span>
+      <button class="fav-btn ${favorites.includes(m.id) ? 'active' : ''}" data-id="${m.id}" onclick="toggleFav(${m.id}, event)">${favorites.includes(m.id) ? '❤️' : '🤍'}</button>
+      <div class="card-body">
+        <div class="card-title">${m.title}</div>
+        <div class="card-meta">
+          <span class="card-rating">★ ${m.rating}</span>
+          <span class="card-year">${m.year}</span>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function openModal(id) {
+  const m = MOVIES.find(x => x.id === id);
+  if (!m) return;
+
+  document.getElementById('modalTitle').textContent = m.title;
+  document.getElementById('modalTagline').textContent = m.tagline || '';
+  document.getElementById('modalDesc').textContent = m.desc;
+
+  document.getElementById('modalPoster').innerHTML = `
+    <div class="modal-poster">
+      <img src="${m.poster}" alt="${m.title}" onerror="this.parentElement.innerHTML='<div style=\\'width:160px;aspect-ratio:2/3;background:var(--bg3);display:flex;align-items:center;justify-content:center;border-radius:12px;font-size:3rem\\'>🎬</div>'"/>
+    </div>`;
+
+  document.getElementById('modalBadges').innerHTML = `
+    <span class="badge badge-genre">${m.genre}</span>
+    <span class="badge badge-year">${m.year}</span>
+  `;
+
+  document.getElementById('modalRating').innerHTML = `
+    <span class="stars">${starRating(m.rating)}</span>
+    <span class="rating-num">${m.rating}/10</span>
+    <span style="color:var(--muted);font-size:0.8rem">IMDb</span>
+  `;
+
+  const streams = m.streaming && m.streaming.length ? m.streaming : ['Not on Major Streaming'];
+  document.getElementById('modalStreaming').innerHTML = streams.map(s => {
+    const icon = STREAMING_ICONS[s] || STREAMING_ICONS.default;
+    const cls = STREAMING_CLASSES[s] || (s === 'Not on Major Streaming' ? 'stream-none' : 'stream-hbo');
+    return `<span class="stream-pill ${cls}">${icon} ${s}</span>`;
+  }).join('');
+
+  document.getElementById('modalOverlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeModal(e) {
+  if (e.target === document.getElementById('modalOverlay')) closeModalDirect();
+}
+function closeModalDirect() {
+  document.getElementById('modalOverlay').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+document.getElementById('searchInput').addEventListener('input', e => {
+  searchQuery = e.target.value.toLowerCase().trim();
+  renderMovies();
+});
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModalDirect(); });
+
+buildGenreBar();
+renderMovies();
+</script>
+</body>
+</html> 
